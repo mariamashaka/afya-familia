@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Afya Familia</title>
+  <title data-i18n="page_title_home">Afya Familia</title>
   <link rel="stylesheet" href="css/theme.css">
   <style>
     .toolbar {
@@ -77,63 +77,65 @@
 <body>
 
 <header>
-  <h1>Afya Familia</h1>
+  <h1 data-i18n="app_name">Afya Familia</h1>
   <p class="status" id="status">…</p>
+  <button class="lang-btn" id="lang-toggle" type="button">English</button>
 </header>
 
 <main class="container">
   <div class="toolbar">
-    <a class="btn btn-secondary" href="settings.html">Mipangilio</a>
-    <button class="btn btn-secondary" id="auth-btn">Ingia kwa Google</button>
+    <a class="btn btn-secondary" href="settings.html" data-i18n="settings">Mipangilio</a>
+    <button class="btn btn-secondary" id="auth-btn" type="button"></button>
   </div>
 
   <div id="members-list"></div>
-  <button class="btn btn-primary" id="open-add">+ Ongeza mwanafamilia</button>
+  <button class="btn btn-primary" id="open-add" type="button" data-i18n="add_member">+ Ongeza mwanafamilia</button>
 </main>
 
-<div class="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+<div class="footer" data-i18n="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
 
 <!-- Окно добавления члена семьи -->
 <div class="modal-overlay" id="modal">
   <div class="modal">
-    <h2>Mwanafamilia mpya</h2>
+    <h2 data-i18n="new_member">Mwanafamilia mpya</h2>
 
     <div class="field">
-      <label for="input-name">Jina *</label>
-      <input type="text" id="input-name" placeholder="Jina la mwanafamilia">
+      <label for="input-name" data-i18n="label_name">Jina *</label>
+      <input type="text" id="input-name" data-i18n-placeholder="placeholder_name">
     </div>
     <div class="field">
-      <label for="input-dob">Tarehe ya kuzaliwa *</label>
+      <label for="input-dob" data-i18n="label_dob">Tarehe ya kuzaliwa *</label>
       <input type="date" id="input-dob">
     </div>
     <div class="field">
-      <label for="input-gender">Jinsia</label>
+      <label for="input-gender" data-i18n="label_gender">Jinsia</label>
       <select id="input-gender">
-        <option value="">— Chagua —</option>
-        <option value="me">Mme</option>
-        <option value="ke">Mke</option>
-        <option value="mtoto-m">Mtoto wa kiume</option>
-        <option value="mtoto-k">Mtoto wa kike</option>
+        <option value="" data-i18n="choose">— Chagua —</option>
+        <option value="me" data-i18n="gender_me">Mme</option>
+        <option value="ke" data-i18n="gender_ke">Mke</option>
+        <option value="mtoto-m" data-i18n="gender_boy">Mtoto wa kiume</option>
+        <option value="mtoto-k" data-i18n="gender_girl">Mtoto wa kike</option>
       </select>
     </div>
     <div class="field">
-      <label for="input-weight">Uzito (kg)</label>
+      <label for="input-weight" data-i18n="label_weight">Uzito (kg)</label>
       <input type="number" id="input-weight" placeholder="35" min="0" step="0.1">
     </div>
     <div class="field">
-      <label for="input-allergy">Mzio (kama upo)</label>
-      <input type="text" id="input-allergy" placeholder="Mfano: Penicillin">
+      <label for="input-allergy" data-i18n="label_allergy">Mzio (kama upo)</label>
+      <input type="text" id="input-allergy" data-i18n-placeholder="placeholder_allergy">
     </div>
 
     <div class="modal-btns">
-      <button class="btn btn-cancel" id="cancel-add">Ghairi</button>
-      <button class="btn btn-save" id="save-add">Hifadhi</button>
+      <button class="btn btn-cancel" id="cancel-add" type="button" data-i18n="cancel">Ghairi</button>
+      <button class="btn btn-save" id="save-add" type="button" data-i18n="save">Hifadhi</button>
     </div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/db.js"></script>
 <script src="js/util.js"></script>
 <script>
@@ -145,20 +147,20 @@
   async function render() {
     const user = await AfyaDB.getUser();
     statusEl.textContent = user
-      ? 'Imehifadhiwa kwenye akaunti: ' + user.email
-      : 'Imehifadhiwa kwenye kifaa hiki tu';
-    authBtn.textContent = user ? 'Toka' : 'Ingia kwa Google';
+      ? t('status_cloud', { email: user.email })
+      : t('status_local');
+    authBtn.textContent = user ? t('logout') : t('login');
 
     const members = await AfyaDB.list();
 
     if (members.length === 0) {
-      listEl.innerHTML = '<div class="empty-msg">Bado hakuna mwanafamilia.<br>Bonyeza kitufe hapa chini kuongeza.</div>';
+      listEl.innerHTML = `<div class="empty-msg">${t('empty_list')}</div>`;
       return;
     }
 
     listEl.innerHTML = members.map(m => {
       const subParts = [calcAge(m.dob)];
-      if (m.weight) subParts.push('kg ' + m.weight);
+      if (m.weight) subParts.push(t('weight_value', { n: m.weight }));
       return `
         <div class="member-row">
           <a class="member-card" href="member.html?id=${encodeURIComponent(m.id)}">
@@ -166,11 +168,11 @@
             <div class="member-info">
               <div class="member-name">${escapeHtml(m.name)}</div>
               <div class="member-sub">${escapeHtml(subParts.filter(Boolean).join(' · '))}</div>
-              ${m.allergy ? `<div class="member-sub">Mzio: ${escapeHtml(m.allergy)}</div>` : ''}
-              ${m.owned ? '' : '<div class="tag-shared">Imeshirikiwa nawe</div>'}
+              ${m.allergy ? `<div class="member-sub">${escapeHtml(t('allergy_line', { v: m.allergy }))}</div>` : ''}
+              ${m.owned ? '' : `<div class="tag-shared">${escapeHtml(t('shared_with_you'))}</div>`}
             </div>
           </a>
-          ${m.owned ? `<button class="delete-btn" data-id="${escapeHtml(m.id)}" aria-label="Futa">×</button>` : ''}
+          ${m.owned ? `<button class="delete-btn" data-id="${escapeHtml(m.id)}" aria-label="${escapeHtml(t('delete'))}">×</button>` : ''}
         </div>`;
     }).join('');
   }
@@ -190,7 +192,7 @@
     const name = document.getElementById('input-name').value.trim();
     const dob = document.getElementById('input-dob').value;
     if (!name || !dob) {
-      alert('Tafadhali andika jina na tarehe ya kuzaliwa.');
+      alert(t('name_dob_required'));
       return;
     }
     try {
@@ -204,7 +206,7 @@
       closeModal();
       await render();
     } catch (e) {
-      alert('Haikuhifadhiwa: ' + e.message);
+      alert(t('save_failed', { msg: e.message }));
     }
   }
 
@@ -212,12 +214,12 @@
     const btn = event.target.closest('.delete-btn');
     if (!btn) return;
     event.preventDefault();
-    if (!confirm('Futa mwanafamilia huyu?')) return;
+    if (!confirm(t('delete_confirm'))) return;
     try {
       await AfyaDB.remove(btn.dataset.id);
       await render();
     } catch (e) {
-      alert('Haikufutwa: ' + e.message);
+      alert(t('delete_failed', { msg: e.message }));
     }
   });
 
@@ -230,7 +232,7 @@
         await AfyaDB.signIn();
       }
     } catch (e) {
-      alert('Kuingia hakufanikiwa: ' + e.message);
+      alert(t('login_failed', { msg: e.message }));
     }
   });
 
@@ -245,9 +247,9 @@
   (async () => {
     try {
       const moved = await AfyaDB.migrateLocalToCloud();
-      if (moved) alert('Mwanafamilia ' + moved + ' amehamishwa kwenye akaunti yako.');
+      if (moved) alert(t('migrated', { n: moved }));
     } catch (e) {
-      alert('Uhamishaji haukufanikiwa: ' + e.message);
+      alert(t('migrate_failed', { msg: e.message }));
     }
     await render();
   })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Afya Familia — Mipangilio</title>
+  <title data-i18n="page_title_settings">Afya Familia — Mipangilio</title>
   <link rel="stylesheet" href="css/theme.css">
   <style>
     .section-title {
@@ -87,18 +87,20 @@
 <body>
 
 <header>
-  <a class="back-btn" href="index.html" aria-label="Rudi">←</a>
-  <h1>Mipangilio</h1>
+  <a class="back-btn" href="index.html" aria-label="Back">←</a>
+  <h1 data-i18n="settings">Mipangilio</h1>
+  <button class="lang-btn" id="lang-toggle" type="button">English</button>
 </header>
 
 <main class="container">
   <div id="content"></div>
 </main>
 
-<div class="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+<div class="footer" data-i18n="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/db.js"></script>
 <script src="js/util.js"></script>
 <script>
@@ -106,7 +108,7 @@
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   function permLabel(p) {
-    return p === 'write' ? 'Kusoma na kuhariri' : 'Kusoma tu';
+    return p === 'write' ? t('perm_write') : t('perm_read');
   }
 
   async function render() {
@@ -115,8 +117,8 @@
     if (!user) {
       content.innerHTML = `
         <div class="empty-msg">
-          Ili kushiriki taarifa na familia, kwanza ingia kwa Google.<br><br>
-          <a href="index.html">Nenda kwenye ukurasa wa kwanza</a>
+          ${t('settings_need_login')}<br><br>
+          <a href="index.html">${t('go_home')}</a>
         </div>`;
       return;
     }
@@ -131,11 +133,11 @@
       sharesByMember[m.id] = await AfyaDB.listShares(m.id);
     }
 
-    let html = `<div class="note">Umeingia kama <strong>${escapeHtml(user.email)}</strong>. Ukimpa mtu ruhusa kwa barua pepe ya Google, ataona taarifa hizo akiingia kwenye programu.</div>`;
+    let html = `<div class="note">${t('logged_as', { email: escapeHtml(user.email) })}</div>`;
 
-    html += '<div class="section-title">Wanafamilia wangu</div>';
+    html += `<div class="section-title">${t('my_members')}</div>`;
     if (mine.length === 0) {
-      html += '<div class="empty-msg">Bado hujaongeza mwanafamilia.</div>';
+      html += `<div class="empty-msg">${t('no_members_yet')}</div>`;
     }
 
     html += mine.map(m => {
@@ -144,27 +146,27 @@
         ? shares.map(s => `
             <div class="share-row">
               <div class="email">${escapeHtml(s.shared_email)}<div class="perm">${permLabel(s.permission)}</div></div>
-              <button class="small-btn" data-remove="${escapeHtml(s.id)}">Ondoa</button>
+              <button class="small-btn" data-remove="${escapeHtml(s.id)}">${t('remove')}</button>
             </div>`).join('')
-        : '<div class="note">Hakuna aliyeruhusiwa bado.</div>';
+        : `<div class="note">${t('nobody_access')}</div>`;
 
       return `
         <div class="card">
           <div class="card-name">${escapeHtml(m.name)}</div>
           ${rows}
           <form class="share-form" data-member="${escapeHtml(m.id)}">
-            <input type="email" name="email" placeholder="Barua pepe ya Google" required>
+            <input type="email" name="email" placeholder="${escapeHtml(t('email_placeholder'))}" required>
             <select name="permission">
-              <option value="read">Kusoma tu</option>
-              <option value="write">Kusoma na kuhariri</option>
+              <option value="read">${t('perm_read')}</option>
+              <option value="write">${t('perm_write')}</option>
             </select>
-            <button class="btn btn-primary" type="submit">Mpe ruhusa</button>
+            <button class="btn btn-primary" type="submit">${t('give_access')}</button>
           </form>
         </div>`;
     }).join('');
 
     if (shared.length) {
-      html += '<div class="section-title">Umeshirikiwa nawe</div>';
+      html += `<div class="section-title">${t('shared_with_you')}</div>`;
       html += shared.map(m => `
         <div class="shared-with-me">${escapeHtml(m.name)}</div>`).join('');
     }
@@ -180,33 +182,33 @@
         const email = form.email.value.trim().toLowerCase();
         const permission = form.permission.value;
         if (!EMAIL_RE.test(email)) {
-          alert('Andika barua pepe sahihi.');
+          alert(t('invalid_email'));
           return;
         }
         try {
           await AfyaDB.addShare(form.dataset.member, email, permission);
           await render();
         } catch (e) {
-          alert('Haikuhifadhiwa: ' + e.message);
+          alert(t('save_failed', { msg: e.message }));
         }
       });
     });
 
     content.querySelectorAll('[data-remove]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        if (!confirm('Ondoa ruhusa ya mtu huyu?')) return;
+        if (!confirm(t('remove_confirm'))) return;
         try {
           await AfyaDB.removeShare(btn.dataset.remove);
           await render();
         } catch (e) {
-          alert('Haikuondolewa: ' + e.message);
+          alert(t('remove_failed', { msg: e.message }));
         }
       });
     });
   }
 
   render().catch(e => {
-    content.innerHTML = `<div class="empty-msg">Imeshindwa kupakia: ${escapeHtml(e.message)}</div>`;
+    content.innerHTML = `<div class="empty-msg">${t('load_failed', { msg: escapeHtml(e.message) })}</div>`;
   });
 </script>
 
