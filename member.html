@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Afya Familia — Mwanafamilia</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .info-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      font-size: 15px;
+      border-bottom: 1px solid var(--green-soft);
+    }
+
+    .info-row:last-child { border-bottom: none; }
+    .info-row span:first-child { color: var(--muted); }
+    .info-row span:last-child { text-align: right; font-weight: 600; }
+
+    .section-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 8px 0;
+    }
+
+    .section-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: var(--green-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 16px;
+      color: var(--green-dark);
+      text-decoration: none;
+    }
+
+    .section-btn.is-soon {
+      background: #f4f4f4;
+      border-color: #ddd;
+      color: #999;
+    }
+
+    .soon-tag {
+      font-size: 12px;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" href="index.html" aria-label="Rudi">←</a>
+  <h1 id="member-name">Mwanafamilia</h1>
+</header>
+
+<main class="container">
+  <div id="content"></div>
+</main>
+
+<div class="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+
+<script src="js/db.js"></script>
+<script src="js/util.js"></script>
+<script>
+  const id = getParam('id');
+  const member = id ? AfyaDB.getMember(id) : null;
+  const content = document.getElementById('content');
+
+  if (!member) {
+    content.innerHTML = `
+      <div class="empty-msg">
+        Mwanafamilia huyu hajapatikana.<br><br>
+        <a href="index.html">Rudi kwenye orodha</a>
+      </div>`;
+  } else {
+    document.title = 'Afya Familia — ' + member.name;
+    document.getElementById('member-name').textContent = member.name;
+
+    const genderLabel = GENDER_LABELS[member.gender] || '—';
+    const rows = [
+      ['Umri', calcAge(member.dob) || '—'],
+      ['Jinsia', genderLabel],
+      ['Uzito', member.weight ? member.weight + ' kg' : '—'],
+      ['Mzio', member.allergy || 'Hakuna']
+    ];
+
+    // Модули пока не подключены: кнопки есть, но неактивны.
+    // Когда появится страница модуля, поставить ссылку вида modules/xxx/index.html?id=...
+    const sections = [
+      { title: 'Ugonjwa wa sasa', soon: true },
+      { title: 'Magonjwa sugu', soon: true },
+      { title: 'Magonjwa ya ghafla', soon: true }
+    ];
+
+    content.innerHTML = `
+      <div class="info-card">
+        ${rows.map(([label, value]) => `
+          <div class="info-row">
+            <span>${escapeHtml(label)}</span>
+            <span>${escapeHtml(value)}</span>
+          </div>`).join('')}
+      </div>
+
+      <div class="section-title">Sehemu</div>
+      <div class="section-list">
+        ${sections.map(s => `
+          <button class="section-btn is-soon" disabled>
+            <span>${escapeHtml(s.title)}</span>
+            <span class="soon-tag">Inakuja hivi karibuni</span>
+          </button>`).join('')}
+      </div>`;
+  }
+</script>
+
+</body>
+</html>

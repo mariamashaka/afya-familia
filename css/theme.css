@@ -1,0 +1,153 @@
+/* Общая дизайн-система Afya Familia.
+   Все цвета, отступы и базовые элементы живут здесь, а не в каждой странице. */
+
+:root {
+  --green-dark: #2E7D52;
+  --green-main: #4CAF7D;
+  --green-soft: #E8F5EE;
+  --green-press: #d4edde;
+  --accent: #E8872A;
+  --bg: #FAFFFE;
+  --text: #222;
+  --muted: #555;
+  --line: #4CAF7D;
+  --radius: 12px;
+  --radius-small: 8px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  background: var(--green-dark);
+  color: #fff;
+  padding: 16px 20px;
+  text-align: center;
+  position: relative;
+}
+
+header h1 { font-size: 22px; font-weight: 600; }
+header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+
+.back-btn {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 4px 8px;
+}
+
+.container {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  flex: 1;
+}
+
+.footer {
+  text-align: center;
+  padding: 24px 16px;
+  font-size: 12px;
+  color: #999;
+}
+
+.empty-msg {
+  text-align: center;
+  color: var(--muted);
+  padding: 32px 16px;
+  line-height: 1.6;
+}
+
+/* Кнопки */
+.btn {
+  border: none;
+  border-radius: var(--radius);
+  font-size: 16px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+
+.btn-primary { background: var(--green-main); color: #fff; width: 100%; }
+.btn-primary:active { background: var(--green-dark); }
+
+.btn-secondary { background: #fff; color: var(--green-dark); border: 1px solid var(--line); }
+
+.btn-cancel { background: #eee; color: var(--muted); }
+.btn-save { background: var(--green-main); color: #fff; }
+
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Модальное окно */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.active { display: flex; }
+
+.modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%;
+  max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h2 {
+  font-size: 18px;
+  color: var(--green-dark);
+  margin-bottom: 16px;
+}
+
+.field { margin-bottom: 14px; }
+
+.field label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  font-size: 15px;
+  background: #fff;
+}
+
+.modal-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-btns .btn {
+  flex: 1;
+  font-size: 15px;
+  padding: 12px;
+}

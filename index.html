@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Afya Familia</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .member-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .member-card {
+      flex: 1;
+      background: var(--green-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .member-card:active { background: var(--green-press); }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--green-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fff;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .member-info { flex: 1; min-width: 0; }
+    .member-name { font-size: 17px; font-weight: 600; color: var(--green-dark); }
+    .member-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #bbb;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 0 10px;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:active { color: #e55; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Afya Familia</h1>
+  <p>Familia yako, afya yao</p>
+</header>
+
+<main class="container">
+  <div id="members-list"></div>
+  <button class="btn btn-primary" id="open-add">+ Ongeza mwanafamilia</button>
+</main>
+
+<div class="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+
+<!-- Окно добавления члена семьи -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>Mwanafamilia mpya</h2>
+
+    <div class="field">
+      <label for="input-name">Jina *</label>
+      <input type="text" id="input-name" placeholder="Jina la mwanafamilia">
+    </div>
+
+    <div class="field">
+      <label for="input-dob">Tarehe ya kuzaliwa *</label>
+      <input type="date" id="input-dob">
+    </div>
+
+    <div class="field">
+      <label for="input-gender">Jinsia</label>
+      <select id="input-gender">
+        <option value="">— Chagua —</option>
+        <option value="me">Mme</option>
+        <option value="ke">Mke</option>
+        <option value="mtoto-m">Mtoto wa kiume</option>
+        <option value="mtoto-k">Mtoto wa kike</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="input-weight">Uzito (kg)</label>
+      <input type="number" id="input-weight" placeholder="35" min="0" step="0.1">
+    </div>
+
+    <div class="field">
+      <label for="input-allergy">Mzio (kama upo)</label>
+      <input type="text" id="input-allergy" placeholder="Mfano: Penicillin">
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn btn-cancel" id="cancel-add">Ghairi</button>
+      <button class="btn btn-save" id="save-add">Hifadhi</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/util.js"></script>
+<script>
+  const listEl = document.getElementById('members-list');
+  const modal = document.getElementById('modal');
+
+  function render() {
+    const members = AfyaDB.readAll();
+
+    if (members.length === 0) {
+      listEl.innerHTML = '<div class="empty-msg">Bado hakuna mwanafamilia.<br>Bonyeza kitufe hapa chini kuongeza.</div>';
+      return;
+    }
+
+    listEl.innerHTML = members.map(m => {
+      const subParts = [calcAge(m.dob)];
+      if (m.weight) subParts.push('kg ' + m.weight);
+      return `
+        <div class="member-row">
+          <a class="member-card" href="member.html?id=${encodeURIComponent(m.id)}">
+            <div class="avatar">${escapeHtml(getInitial(m.name))}</div>
+            <div class="member-info">
+              <div class="member-name">${escapeHtml(m.name)}</div>
+              <div class="member-sub">${escapeHtml(subParts.filter(Boolean).join(' · '))}</div>
+              ${m.allergy ? `<div class="member-sub">Mzio: ${escapeHtml(m.allergy)}</div>` : ''}
+            </div>
+          </a>
+          <button class="delete-btn" data-id="${escapeHtml(m.id)}" aria-label="Futa">×</button>
+        </div>`;
+    }).join('');
+  }
+
+  function openModal() {
+    modal.classList.add('active');
+    document.getElementById('input-name').focus();
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    ['input-name', 'input-dob', 'input-gender', 'input-weight', 'input-allergy']
+      .forEach(id => document.getElementById(id).value = '');
+  }
+
+  function saveMember() {
+    const name = document.getElementById('input-name').value.trim();
+    const dob = document.getElementById('input-dob').value;
+
+    if (!name || !dob) {
+      alert('Tafadhali andika jina na tarehe ya kuzaliwa.');
+      return;
+    }
+
+    AfyaDB.addMember({
+      name,
+      dob,
+      gender: document.getElementById('input-gender').value,
+      weight: document.getElementById('input-weight').value,
+      allergy: document.getElementById('input-allergy').value.trim()
+    });
+    closeModal();
+    render();
+  }
+
+  listEl.addEventListener('click', event => {
+    const btn = event.target.closest('.delete-btn');
+    if (!btn) return;
+    event.preventDefault();
+    if (confirm('Futa mwanafamilia huyu?')) {
+      AfyaDB.deleteMember(btn.dataset.id);
+      render();
+    }
+  });
+
+  document.getElementById('open-add').addEventListener('click', openModal);
+  document.getElementById('cancel-add').addEventListener('click', closeModal);
+  document.getElementById('save-add').addEventListener('click', saveMember);
+  modal.addEventListener('click', event => {
+    if (event.target === modal) closeModal();
+  });
+
+  render();
+</script>
+
+</body>
+</html>
