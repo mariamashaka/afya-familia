@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Afya Familia — Mipangilio</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .section-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 16px 0 8px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-name {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--green-dark);
+      margin-bottom: 10px;
+    }
+
+    .share-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid var(--green-soft);
+      font-size: 14px;
+    }
+
+    .share-row .email { flex: 1; word-break: break-all; }
+    .share-row .perm { color: var(--muted); font-size: 12px; }
+
+    .small-btn {
+      background: none;
+      border: 1px solid #c33;
+      color: #c33;
+      border-radius: var(--radius-small);
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .share-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      border-top: 1px solid var(--green-soft);
+      padding-top: 12px;
+    }
+
+    .share-form input,
+    .share-form select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-small);
+      font-size: 15px;
+      background: #fff;
+    }
+
+    .share-form .btn { font-size: 15px; padding: 12px; }
+
+    .note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .shared-with-me {
+      font-size: 14px;
+      padding: 8px 0;
+      border-top: 1px solid var(--green-soft);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" href="index.html" aria-label="Rudi">←</a>
+  <h1>Mipangilio</h1>
+</header>
+
+<main class="container">
+  <div id="content"></div>
+</main>
+
+<div class="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/util.js"></script>
+<script>
+  const content = document.getElementById('content');
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function permLabel(p) {
+    return p === 'write' ? 'Kusoma na kuhariri' : 'Kusoma tu';
+  }
+
+  async function render() {
+    const user = await AfyaDB.getUser();
+
+    if (!user) {
+      content.innerHTML = `
+        <div class="empty-msg">
+          Ili kushiriki taarifa na familia, kwanza ingia kwa Google.<br><br>
+          <a href="index.html">Nenda kwenye ukurasa wa kwanza</a>
+        </div>`;
+      return;
+    }
+
+    const members = await AfyaDB.list();
+    const mine = members.filter(m => m.owned);
+    const shared = members.filter(m => !m.owned);
+
+    // Доступы для всех своих членов семьи загружаем сразу.
+    const sharesByMember = {};
+    for (const m of mine) {
+      sharesByMember[m.id] = await AfyaDB.listShares(m.id);
+    }
+
+    let html = `<div class="note">Umeingia kama <strong>${escapeHtml(user.email)}</strong>. Ukimpa mtu ruhusa kwa barua pepe ya Google, ataona taarifa hizo akiingia kwenye programu.</div>`;
+
+    html += '<div class="section-title">Wanafamilia wangu</div>';
+    if (mine.length === 0) {
+      html += '<div class="empty-msg">Bado hujaongeza mwanafamilia.</div>';
+    }
+
+    html += mine.map(m => {
+      const shares = sharesByMember[m.id] || [];
+      const rows = shares.length
+        ? shares.map(s => `
+            <div class="share-row">
+              <div class="email">${escapeHtml(s.shared_email)}<div class="perm">${permLabel(s.permission)}</div></div>
+              <button class="small-btn" data-remove="${escapeHtml(s.id)}">Ondoa</button>
+            </div>`).join('')
+        : '<div class="note">Hakuna aliyeruhusiwa bado.</div>';
+
+      return `
+        <div class="card">
+          <div class="card-name">${escapeHtml(m.name)}</div>
+          ${rows}
+          <form class="share-form" data-member="${escapeHtml(m.id)}">
+            <input type="email" name="email" placeholder="Barua pepe ya Google" required>
+            <select name="permission">
+              <option value="read">Kusoma tu</option>
+              <option value="write">Kusoma na kuhariri</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Mpe ruhusa</button>
+          </form>
+        </div>`;
+    }).join('');
+
+    if (shared.length) {
+      html += '<div class="section-title">Umeshirikiwa nawe</div>';
+      html += shared.map(m => `
+        <div class="shared-with-me">${escapeHtml(m.name)}</div>`).join('');
+    }
+
+    content.innerHTML = html;
+    bindEvents();
+  }
+
+  function bindEvents() {
+    content.querySelectorAll('.share-form').forEach(form => {
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const email = form.email.value.trim().toLowerCase();
+        const permission = form.permission.value;
+        if (!EMAIL_RE.test(email)) {
+          alert('Andika barua pepe sahihi.');
+          return;
+        }
+        try {
+          await AfyaDB.addShare(form.dataset.member, email, permission);
+          await render();
+        } catch (e) {
+          alert('Haikuhifadhiwa: ' + e.message);
+        }
+      });
+    });
+
+    content.querySelectorAll('[data-remove]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Ondoa ruhusa ya mtu huyu?')) return;
+        try {
+          await AfyaDB.removeShare(btn.dataset.remove);
+          await render();
+        } catch (e) {
+          alert('Haikuondolewa: ' + e.message);
+        }
+      });
+    });
+  }
+
+  render().catch(e => {
+    content.innerHTML = `<div class="empty-msg">Imeshindwa kupakia: ${escapeHtml(e.message)}</div>`;
+  });
+</script>
+
+</body>
+</html>

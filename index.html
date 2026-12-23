@@ -6,6 +6,20 @@
   <title>Afya Familia</title>
   <link rel="stylesheet" href="css/theme.css">
   <style>
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .toolbar .btn { flex: 1; font-size: 14px; padding: 10px; text-align: center; text-decoration: none; }
+
+    .status {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+
     .member-row {
       display: flex;
       align-items: stretch;
@@ -45,6 +59,7 @@
     .member-info { flex: 1; min-width: 0; }
     .member-name { font-size: 17px; font-weight: 600; color: var(--green-dark); }
     .member-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .tag-shared { font-size: 12px; color: var(--accent); margin-top: 4px; }
 
     .delete-btn {
       background: none;
@@ -63,10 +78,15 @@
 
 <header>
   <h1>Afya Familia</h1>
-  <p>Familia yako, afya yao</p>
+  <p class="status" id="status">…</p>
 </header>
 
 <main class="container">
+  <div class="toolbar">
+    <a class="btn btn-secondary" href="settings.html">Mipangilio</a>
+    <button class="btn btn-secondary" id="auth-btn">Ingia kwa Google</button>
+  </div>
+
   <div id="members-list"></div>
   <button class="btn btn-primary" id="open-add">+ Ongeza mwanafamilia</button>
 </main>
@@ -82,12 +102,10 @@
       <label for="input-name">Jina *</label>
       <input type="text" id="input-name" placeholder="Jina la mwanafamilia">
     </div>
-
     <div class="field">
       <label for="input-dob">Tarehe ya kuzaliwa *</label>
       <input type="date" id="input-dob">
     </div>
-
     <div class="field">
       <label for="input-gender">Jinsia</label>
       <select id="input-gender">
@@ -98,12 +116,10 @@
         <option value="mtoto-k">Mtoto wa kike</option>
       </select>
     </div>
-
     <div class="field">
       <label for="input-weight">Uzito (kg)</label>
       <input type="number" id="input-weight" placeholder="35" min="0" step="0.1">
     </div>
-
     <div class="field">
       <label for="input-allergy">Mzio (kama upo)</label>
       <input type="text" id="input-allergy" placeholder="Mfano: Penicillin">
@@ -116,14 +132,24 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
 <script src="js/db.js"></script>
 <script src="js/util.js"></script>
 <script>
   const listEl = document.getElementById('members-list');
   const modal = document.getElementById('modal');
+  const statusEl = document.getElementById('status');
+  const authBtn = document.getElementById('auth-btn');
 
-  function render() {
-    const members = AfyaDB.readAll();
+  async function render() {
+    const user = await AfyaDB.getUser();
+    statusEl.textContent = user
+      ? 'Imehifadhiwa kwenye akaunti: ' + user.email
+      : 'Imehifadhiwa kwenye kifaa hiki tu';
+    authBtn.textContent = user ? 'Toka' : 'Ingia kwa Google';
+
+    const members = await AfyaDB.list();
 
     if (members.length === 0) {
       listEl.innerHTML = '<div class="empty-msg">Bado hakuna mwanafamilia.<br>Bonyeza kitufe hapa chini kuongeza.</div>';
@@ -141,9 +167,10 @@
               <div class="member-name">${escapeHtml(m.name)}</div>
               <div class="member-sub">${escapeHtml(subParts.filter(Boolean).join(' · '))}</div>
               ${m.allergy ? `<div class="member-sub">Mzio: ${escapeHtml(m.allergy)}</div>` : ''}
+              ${m.owned ? '' : '<div class="tag-shared">Imeshirikiwa nawe</div>'}
             </div>
           </a>
-          <button class="delete-btn" data-id="${escapeHtml(m.id)}" aria-label="Futa">×</button>
+          ${m.owned ? `<button class="delete-btn" data-id="${escapeHtml(m.id)}" aria-label="Futa">×</button>` : ''}
         </div>`;
     }).join('');
   }
@@ -159,33 +186,51 @@
       .forEach(id => document.getElementById(id).value = '');
   }
 
-  function saveMember() {
+  async function saveMember() {
     const name = document.getElementById('input-name').value.trim();
     const dob = document.getElementById('input-dob').value;
-
     if (!name || !dob) {
       alert('Tafadhali andika jina na tarehe ya kuzaliwa.');
       return;
     }
-
-    AfyaDB.addMember({
-      name,
-      dob,
-      gender: document.getElementById('input-gender').value,
-      weight: document.getElementById('input-weight').value,
-      allergy: document.getElementById('input-allergy').value.trim()
-    });
-    closeModal();
-    render();
+    try {
+      await AfyaDB.add({
+        name,
+        dob,
+        gender: document.getElementById('input-gender').value,
+        weight: document.getElementById('input-weight').value,
+        allergy: document.getElementById('input-allergy').value
+      });
+      closeModal();
+      await render();
+    } catch (e) {
+      alert('Haikuhifadhiwa: ' + e.message);
+    }
   }
 
-  listEl.addEventListener('click', event => {
+  listEl.addEventListener('click', async event => {
     const btn = event.target.closest('.delete-btn');
     if (!btn) return;
     event.preventDefault();
-    if (confirm('Futa mwanafamilia huyu?')) {
-      AfyaDB.deleteMember(btn.dataset.id);
-      render();
+    if (!confirm('Futa mwanafamilia huyu?')) return;
+    try {
+      await AfyaDB.remove(btn.dataset.id);
+      await render();
+    } catch (e) {
+      alert('Haikufutwa: ' + e.message);
+    }
+  });
+
+  authBtn.addEventListener('click', async () => {
+    try {
+      if (await AfyaDB.getUser()) {
+        await AfyaDB.signOut();
+        await render();
+      } else {
+        await AfyaDB.signIn();
+      }
+    } catch (e) {
+      alert('Kuingia hakufanikiwa: ' + e.message);
     }
   });
 
@@ -196,7 +241,16 @@
     if (event.target === modal) closeModal();
   });
 
-  render();
+  // После входа через Google переносим локальные данные в облако (один раз на устройство).
+  (async () => {
+    try {
+      const moved = await AfyaDB.migrateLocalToCloud();
+      if (moved) alert('Mwanafamilia ' + moved + ' amehamishwa kwenye akaunti yako.');
+    } catch (e) {
+      alert('Uhamishaji haukufanikiwa: ' + e.message);
+    }
+    await render();
+  })();
 </script>
 
 </body>

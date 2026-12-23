@@ -27,42 +27,40 @@
     .info-row span:first-child { color: var(--muted); }
     .info-row span:last-child { text-align: right; font-weight: 600; }
 
-    .section-title {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 8px 0;
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
     }
 
-    .section-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .actions .btn { flex: 1; font-size: 14px; padding: 12px; }
+    .btn-danger { background: #fff; color: #c33; border: 1px solid #c33; }
+
+    .shared-note {
+      font-size: 13px;
+      color: var(--accent);
+      text-align: center;
+      margin-bottom: 12px;
     }
+
+    .section-title { font-size: 13px; color: var(--muted); margin: 8px 0; }
+
+    .section-list { display: flex; flex-direction: column; gap: 10px; }
 
     .section-btn {
       display: flex;
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      background: var(--green-soft);
-      border: 1px solid var(--line);
+      background: #f4f4f4;
+      border: 1px solid #ddd;
       border-radius: var(--radius);
       padding: 14px 16px;
       font-size: 16px;
-      color: var(--green-dark);
-      text-decoration: none;
-    }
-
-    .section-btn.is-soon {
-      background: #f4f4f4;
-      border-color: #ddd;
       color: #999;
     }
 
-    .soon-tag {
-      font-size: 12px;
-      color: var(--accent);
-    }
+    .soon-tag { font-size: 12px; color: var(--accent); }
   </style>
 </head>
 <body>
@@ -78,40 +76,85 @@
 
 <div class="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
 
+<!-- Окно редактирования -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>Hariri mwanafamilia</h2>
+    <div class="field">
+      <label for="edit-name">Jina *</label>
+      <input type="text" id="edit-name">
+    </div>
+    <div class="field">
+      <label for="edit-dob">Tarehe ya kuzaliwa *</label>
+      <input type="date" id="edit-dob">
+    </div>
+    <div class="field">
+      <label for="edit-gender">Jinsia</label>
+      <select id="edit-gender">
+        <option value="">— Chagua —</option>
+        <option value="me">Mme</option>
+        <option value="ke">Mke</option>
+        <option value="mtoto-m">Mtoto wa kiume</option>
+        <option value="mtoto-k">Mtoto wa kike</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="edit-weight">Uzito (kg)</label>
+      <input type="number" id="edit-weight" min="0" step="0.1">
+    </div>
+    <div class="field">
+      <label for="edit-allergy">Mzio (kama upo)</label>
+      <input type="text" id="edit-allergy">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" id="cancel-edit">Ghairi</button>
+      <button class="btn btn-save" id="save-edit">Hifadhi</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
 <script src="js/db.js"></script>
 <script src="js/util.js"></script>
 <script>
   const id = getParam('id');
-  const member = id ? AfyaDB.getMember(id) : null;
   const content = document.getElementById('content');
+  const modal = document.getElementById('modal');
+  let current = null;
 
-  if (!member) {
-    content.innerHTML = `
-      <div class="empty-msg">
-        Mwanafamilia huyu hajapatikana.<br><br>
-        <a href="index.html">Rudi kwenye orodha</a>
-      </div>`;
-  } else {
-    document.title = 'Afya Familia — ' + member.name;
-    document.getElementById('member-name').textContent = member.name;
+  function fillForm(m) {
+    document.getElementById('edit-name').value = m.name || '';
+    document.getElementById('edit-dob').value = m.dob || '';
+    document.getElementById('edit-gender').value = m.gender || '';
+    document.getElementById('edit-weight').value = m.weight || '';
+    document.getElementById('edit-allergy').value = m.allergy || '';
+  }
 
-    const genderLabel = GENDER_LABELS[member.gender] || '—';
+  async function load() {
+    current = id ? await AfyaDB.get(id) : null;
+
+    if (!current) {
+      content.innerHTML = `
+        <div class="empty-msg">
+          Mwanafamilia huyu hajapatikana.<br><br>
+          <a href="index.html">Rudi kwenye orodha</a>
+        </div>`;
+      return;
+    }
+
+    document.title = 'Afya Familia — ' + current.name;
+    document.getElementById('member-name').textContent = current.name;
+
     const rows = [
-      ['Umri', calcAge(member.dob) || '—'],
-      ['Jinsia', genderLabel],
-      ['Uzito', member.weight ? member.weight + ' kg' : '—'],
-      ['Mzio', member.allergy || 'Hakuna']
-    ];
-
-    // Модули пока не подключены: кнопки есть, но неактивны.
-    // Когда появится страница модуля, поставить ссылку вида modules/xxx/index.html?id=...
-    const sections = [
-      { title: 'Ugonjwa wa sasa', soon: true },
-      { title: 'Magonjwa sugu', soon: true },
-      { title: 'Magonjwa ya ghafla', soon: true }
+      ['Umri', calcAge(current.dob) || '—'],
+      ['Jinsia', GENDER_LABELS[current.gender] || '—'],
+      ['Uzito', current.weight ? current.weight + ' kg' : '—'],
+      ['Mzio', current.allergy || 'Hakuna']
     ];
 
     content.innerHTML = `
+      ${current.owned ? '' : '<div class="shared-note">Umeshirikiwa taarifa hizi</div>'}
       <div class="info-card">
         ${rows.map(([label, value]) => `
           <div class="info-row">
@@ -120,15 +163,76 @@
           </div>`).join('')}
       </div>
 
+      <div class="actions">
+        <button class="btn btn-primary" id="edit-btn">Hariri</button>
+        ${current.owned ? '<button class="btn btn-danger" id="delete-btn">Futa</button>' : ''}
+      </div>
+
       <div class="section-title">Sehemu</div>
       <div class="section-list">
-        ${sections.map(s => `
-          <button class="section-btn is-soon" disabled>
-            <span>${escapeHtml(s.title)}</span>
-            <span class="soon-tag">Inakuja hivi karibuni</span>
-          </button>`).join('')}
+        <button class="section-btn" disabled>
+          <span>Ugonjwa wa sasa</span><span class="soon-tag">Inakuja hivi karibuni</span>
+        </button>
+        <button class="section-btn" disabled>
+          <span>Magonjwa sugu</span><span class="soon-tag">Inakuja hivi karibuni</span>
+        </button>
+        <button class="section-btn" disabled>
+          <span>Magonjwa ya ghafla</span><span class="soon-tag">Inakuja hivi karibuni</span>
+        </button>
       </div>`;
+
+    document.getElementById('edit-btn').addEventListener('click', () => {
+      fillForm(current);
+      modal.classList.add('active');
+    });
+
+    const delBtn = document.getElementById('delete-btn');
+    if (delBtn) {
+      delBtn.addEventListener('click', async () => {
+        if (!confirm('Futa mwanafamilia huyu?')) return;
+        try {
+          await AfyaDB.remove(current.id);
+          window.location.href = 'index.html';
+        } catch (e) {
+          alert('Haikufutwa: ' + e.message);
+        }
+      });
+    }
   }
+
+  document.getElementById('cancel-edit').addEventListener('click', () => {
+    modal.classList.remove('active');
+  });
+
+  document.getElementById('save-edit').addEventListener('click', async () => {
+    const name = document.getElementById('edit-name').value.trim();
+    const dob = document.getElementById('edit-dob').value;
+    if (!name || !dob) {
+      alert('Tafadhali andika jina na tarehe ya kuzaliwa.');
+      return;
+    }
+    try {
+      await AfyaDB.update(current.id, {
+        name,
+        dob,
+        gender: document.getElementById('edit-gender').value,
+        weight: document.getElementById('edit-weight').value,
+        allergy: document.getElementById('edit-allergy').value
+      });
+      modal.classList.remove('active');
+      await load();
+    } catch (e) {
+      alert('Haikuhifadhiwa: ' + e.message);
+    }
+  });
+
+  modal.addEventListener('click', event => {
+    if (event.target === modal) modal.classList.remove('active');
+  });
+
+  load().catch(e => {
+    content.innerHTML = `<div class="empty-msg">Imeshindwa kupakia: ${escapeHtml(e.message)}</div>`;
+  });
 </script>
 
 </body>
