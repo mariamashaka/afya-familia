@@ -6,110 +6,76 @@
   <title data-i18n="page_title_current">Afya Familia — Ugonjwa wa sasa</title>
   <link rel="stylesheet" href="css/theme.css">
   <style>
-    .date-row {
-      font-size: 13px;
-      color: #777;
-      margin-bottom: 16px;
-      text-align: center;
+    .episode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    .section {
+    .episode-card {
+      display: block;
       background: var(--green-soft);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 16px;
-      margin-bottom: 14px;
+      text-decoration: none;
+      color: inherit;
     }
 
-    .section-title {
-      font-size: 15px;
+    .episode-card:active { background: var(--green-press); }
+
+    .episode-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .episode-title {
+      font-size: 16px;
       font-weight: 600;
       color: var(--green-dark);
-      margin-bottom: 10px;
     }
 
-    .item-empty {
-      background: #fff;
-      border-radius: var(--radius-small);
-      padding: 10px 12px;
-      font-size: 14px;
-      color: #999;
+    .tag {
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 3px 8px;
+      color: #fff;
+      background: var(--green-main);
+      white-space: nowrap;
     }
 
-    .outcome-section {
-      background: #fff8f0;
-      border: 1px solid var(--accent);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
-    }
+    .tag-chronic { background: var(--accent); }
 
-    .outcome-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
-
-    .actions-note {
+    .episode-meta {
       font-size: 13px;
-      color: #999;
-      text-align: center;
-      margin-top: 8px;
+      color: var(--muted);
     }
 
-    .btn-disabled {
-      width: 100%;
-      background: #f4f4f4;
-      border: 1px solid #ddd;
-      color: #999;
-      margin-bottom: 10px;
+    .episode-preview {
+      font-size: 14px;
+      color: #333;
+      margin-top: 6px;
     }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
 <header>
   <a class="back-btn" id="back-link" href="index.html" aria-label="Back">←</a>
-  <h1 id="page-title" data-i18n="cur_title">Ugonjwa wa sasa</h1>
+  <h1 data-i18n="cur_title">Ugonjwa wa sasa</h1>
   <button class="lang-btn" id="lang-toggle" type="button">English</button>
 </header>
 
 <main class="container">
-  <div class="date-row" id="member-line"></div>
-
-  <div class="section">
-    <div class="section-title" data-i18n="sec_symptoms">Dalili</div>
-    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
-  </div>
-
-  <div class="section">
-    <div class="section-title" data-i18n="sec_tests">Uchunguzi</div>
-    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
-  </div>
-
-  <div class="section">
-    <div class="section-title" data-i18n="sec_diagnosis">Utambuzi</div>
-    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
-  </div>
-
-  <div class="section">
-    <div class="section-title" data-i18n="sec_meds">Dawa anazotumia sasa</div>
-    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
-  </div>
-
-  <div class="section">
-    <div class="section-title" data-i18n="sec_pending">Bado haijafanywa</div>
-    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
-  </div>
-
-  <div class="outcome-section">
-    <div class="outcome-title" data-i18n="sec_outcome">Matokeo ya ugonjwa</div>
-    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
-  </div>
-
-  <button class="btn btn-disabled" disabled data-i18n="cur_edit_soon">Hariri maelezo — inakuja hivi karibuni</button>
-  <button class="btn btn-disabled" disabled data-i18n="cur_archive_soon">Hifadhi kwenye kumbukumbu — inakuja hivi karibuni</button>
+  <div class="episode-meta" id="member-line" style="text-align:center; margin-bottom:12px;"></div>
+  <div class="episode-list" id="episode-list"></div>
+  <div class="empty-msg hidden" id="empty" data-i18n="no_current">Hakuna ugonjwa wa sasa</div>
+  <a class="btn btn-primary" id="ill-btn" style="display:block; text-align:center; text-decoration:none; margin-top:16px;" data-i18n="btn_ill">Nimeugua</a>
 </main>
 
 <div class="footer" data-i18n="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
@@ -122,14 +88,57 @@
 <script>
   const id = getParam('id');
   const backLink = document.getElementById('back-link');
-  backLink.href = id ? 'member.html?id=' + encodeURIComponent(id) : 'index.html';
+  const listEl = document.getElementById('episode-list');
+  const emptyEl = document.getElementById('empty');
+  const illBtn = document.getElementById('ill-btn');
 
-  (async () => {
-    const member = id ? await AfyaDB.get(id) : null;
-    if (member) {
-      document.getElementById('member-line').textContent = member.name;
+  if (!id) {
+    backLink.href = 'index.html';
+    illBtn.classList.add('hidden');
+  } else {
+    backLink.href = 'member.html?id=' + encodeURIComponent(id);
+    illBtn.href = 'episode.html?member=' + encodeURIComponent(id) + '&new=1';
+  }
+
+  function kindLabel(kind) {
+    return kind === 'chronic' ? t('kind_chronic') : t('kind_acute');
+  }
+
+  function preview(data) {
+    const text = (data && (data.symptoms || data.diagnosis)) || '';
+    return text.length > 90 ? text.slice(0, 90) + '…' : text;
+  }
+
+  async function render() {
+    if (!id) {
+      emptyEl.classList.remove('hidden');
+      return;
     }
-  })().catch(() => {});
+    const all = await AfyaDB.listEpisodes(id);
+    // Сводка показывает только эпизоды без даты окончания (ещё не «Nimepona»).
+    const current = all.filter(e => !e.ended_at);
+
+    if (current.length === 0) {
+      listEl.innerHTML = '';
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+
+    listEl.innerHTML = current.map(e => `
+      <a class="episode-card" href="episode.html?member=${encodeURIComponent(id)}&ep=${encodeURIComponent(e.id)}">
+        <div class="episode-top">
+          <div class="episode-title">${escapeHtml(e.title || '—')}</div>
+          <span class="tag ${e.kind === 'chronic' ? 'tag-chronic' : ''}">${escapeHtml(kindLabel(e.kind))}</span>
+        </div>
+        <div class="episode-meta">${escapeHtml(t('started'))}: ${escapeHtml(e.started_at || '')}</div>
+        ${preview(e.data) ? `<div class="episode-preview">${escapeHtml(preview(e.data))}</div>` : ''}
+      </a>`).join('');
+  }
+
+  render().catch(e => {
+    listEl.innerHTML = `<div class="empty-msg">${t('load_failed', { msg: escapeHtml(e.message) })}</div>`;
+  });
 </script>
 
 </body>

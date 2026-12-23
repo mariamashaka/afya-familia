@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_title_episode">Afya Familia — Ugonjwa</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 64px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-small);
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+      resize: vertical;
+    }
+
+    .status-line {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .hidden { display: none !important; }
+
+    .btn-recover {
+      background: #fff;
+      color: var(--green-dark);
+      border: 1px solid var(--green-dark);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" id="back-link" href="index.html" aria-label="Back">←</a>
+  <h1 id="page-heading" data-i18n="ep_new">Ugonjwa mpya</h1>
+  <button class="lang-btn" id="lang-toggle" type="button">English</button>
+</header>
+
+<main class="container">
+  <div class="status-line" id="status-line"></div>
+
+  <form id="ep-form">
+    <div class="card">
+      <div class="field">
+        <label for="ep-title" data-i18n="ep_title_label">Jina la ugonjwa</label>
+        <input type="text" id="ep-title" data-i18n-placeholder="ep_title_ph" placeholder="Mfano: Homa na kikohozi">
+      </div>
+      <div class="field">
+        <label for="ep-start" data-i18n="ep_start_label">Tarehe ya kuanza</label>
+        <input type="date" id="ep-start">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label for="ep-symptoms" data-i18n="ep_symptoms">Dalili</label>
+        <textarea id="ep-symptoms"></textarea>
+      </div>
+      <div class="field">
+        <label for="ep-tests" data-i18n="ep_tests">Uchunguzi</label>
+        <textarea id="ep-tests"></textarea>
+      </div>
+      <div class="field">
+        <label for="ep-diagnosis" data-i18n="ep_diagnosis">Utambuzi</label>
+        <textarea id="ep-diagnosis"></textarea>
+      </div>
+      <div class="field">
+        <label for="ep-meds" data-i18n="ep_meds">Dawa</label>
+        <textarea id="ep-meds"></textarea>
+      </div>
+      <div class="field">
+        <label for="ep-pending" data-i18n="ep_pending">Bado haijafanywa</label>
+        <textarea id="ep-pending"></textarea>
+      </div>
+      <div class="field">
+        <label for="ep-outcome" data-i18n="ep_outcome">Matokeo</label>
+        <textarea id="ep-outcome"></textarea>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" type="submit" data-i18n="save">Hifadhi</button>
+    <button class="btn btn-recover hidden" id="recover-btn" type="button" data-i18n="btn_recovered">Nimepona</button>
+  </form>
+</main>
+
+<div class="footer" data-i18n="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/db.js"></script>
+<script src="js/util.js"></script>
+<script>
+  const memberId = getParam('member');
+  const epId = getParam('ep');
+  const form = document.getElementById('ep-form');
+  const recoverBtn = document.getElementById('recover-btn');
+  const statusLine = document.getElementById('status-line');
+  const heading = document.getElementById('page-heading');
+  const backLink = document.getElementById('back-link');
+  const FIELDS = ['symptoms', 'tests', 'diagnosis', 'meds', 'pending', 'outcome'];
+
+  backLink.href = memberId ? 'current-illness.html?id=' + encodeURIComponent(memberId) : 'index.html';
+
+  function readForm() {
+    const data = {};
+    FIELDS.forEach(f => data[f] = document.getElementById('ep-' + f).value.trim());
+    return {
+      title: document.getElementById('ep-title').value.trim(),
+      started_at: document.getElementById('ep-start').value,
+      data
+    };
+  }
+
+  function fillForm(ep) {
+    document.getElementById('ep-title').value = ep.title || '';
+    document.getElementById('ep-start').value = ep.started_at || '';
+    FIELDS.forEach(f => document.getElementById('ep-' + f).value = (ep.data && ep.data[f]) || '');
+  }
+
+  async function load() {
+    if (!memberId) {
+      statusLine.textContent = t('member_not_found');
+      form.classList.add('hidden');
+      return;
+    }
+    document.getElementById('ep-start').value = new Date().toISOString().slice(0, 10);
+
+    if (!epId) return; // новый эпизод
+
+    const ep = await AfyaDB.getEpisode(epId);
+    if (!ep) {
+      statusLine.textContent = t('ep_not_found');
+      form.classList.add('hidden');
+      return;
+    }
+    heading.textContent = ep.title || t('ep_new');
+    fillForm(ep);
+    if (ep.ended_at) {
+      statusLine.textContent = t('recovered_on') + ': ' + ep.ended_at;
+    } else {
+      statusLine.textContent = t('still_ongoing');
+      recoverBtn.classList.remove('hidden');
+    }
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const values = readForm();
+    if (!values.title) {
+      alert(t('ep_name_required'));
+      return;
+    }
+    try {
+      if (epId) {
+        await AfyaDB.updateEpisode(epId, values);
+        statusLine.textContent = t('ep_saved');
+      } else {
+        const created = await AfyaDB.addEpisode(memberId, { kind: 'acute', title: values.title, data: values.data });
+        if (values.started_at) await AfyaDB.updateEpisode(created.id, { started_at: values.started_at });
+        // После первого сохранения открываем тот же эпизод, чтобы можно было нажать «Nimepona».
+        window.location.href = 'episode.html?member=' + encodeURIComponent(memberId) + '&ep=' + encodeURIComponent(created.id);
+      }
+    } catch (e) {
+      alert(t('save_failed', { msg: e.message }));
+    }
+  });
+
+  recoverBtn.addEventListener('click', async () => {
+    if (!confirm(t('ep_recover_confirm'))) return;
+    try {
+      await AfyaDB.endEpisode(epId);
+      alert(t('ep_recovered_done'));
+      window.location.href = 'current-illness.html?id=' + encodeURIComponent(memberId);
+    } catch (e) {
+      alert(t('save_failed', { msg: e.message }));
+    }
+  });
+
+  load().catch(e => {
+    statusLine.textContent = t('load_failed', { msg: e.message });
+  });
+</script>
+
+</body>
+</html>

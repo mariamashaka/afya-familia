@@ -166,7 +166,8 @@
       </div>
 
       <div class="actions">
-        <button class="btn btn-primary" id="edit-btn" type="button">${t('edit')}</button>
+        <a class="btn btn-primary" href="episode.html?member=${encodeURIComponent(current.id)}&new=1">${t('btn_ill')}</a>
+        <button class="btn btn-secondary" id="edit-btn" type="button">${t('edit')}</button>
         ${current.owned ? `<button class="btn btn-danger" id="delete-btn" type="button">${t('delete')}</button>` : ''}
       </div>
 
@@ -178,9 +179,6 @@
         <a class="section-btn" href="chronic.html?id=${encodeURIComponent(current.id)}">
           <span>${t('section_chronic')}</span><span class="section-arrow">›</span>
         </a>
-        <button class="section-btn" disabled>
-          <span>${t('section_acute')}</span><span class="soon-tag">${t('soon')}</span>
-        </button>
       </div>`;
 
     document.getElementById('edit-btn').addEventListener('click', () => {
