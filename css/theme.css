@@ -1,16 +1,21 @@
 /* Общая дизайн-система Afya Familia.
-   Все цвета, отступы и базовые элементы живут здесь, а не в каждой странице. */
+   Все цвета, отступы и базовые элементы живут здесь, а не в каждой странице.
+   Палитра: бирюзовый + песочный + шоколадный.
+   Имена переменных --green-* оставлены по старым страницам; значения уже новые. */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap');
 
 :root {
-  --green-dark: #2E7D52;
-  --green-main: #4CAF7D;
-  --green-soft: #E8F5EE;
-  --green-press: #d4edde;
-  --accent: #E8872A;
-  --bg: #FAFFFE;
-  --text: #222;
-  --muted: #555;
-  --line: #4CAF7D;
+  --green-dark: #0B7476;   /* основной бирюзовый, шапка и кнопки (тёмный) */
+  --green-main: #0F8B8D;   /* основной бирюзовый */
+  --green-soft: #D7EDED;   /* светлая бирюзовая подложка */
+  --green-press: #BFE0E0;  /* нажатое состояние */
+  --accent: #B5651D;       /* тёплый акцент: внимание, статусы */
+  --bg: #F7F1E5;           /* песочный фон */
+  --card: #FFFDF8;         /* карточки на песочном фоне */
+  --text: #3A2418;        /* шоколадный текст */
+  --muted: #6B5443;
+  --line: #C9B99A;         /* песочная граница */
   --radius: 12px;
   --radius-small: 8px;
 }
@@ -18,7 +23,8 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-  font-family: sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
+  font-weight: 450;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -34,7 +40,7 @@ header {
   position: relative;
 }
 
-header h1 { font-size: 22px; font-weight: 600; }
+header h1 { font-size: 22px; font-weight: 650; }
 header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
 
 .back-btn {
@@ -93,17 +99,18 @@ header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
   border: none;
   border-radius: var(--radius);
   font-size: 16px;
+  font-weight: 600;
   padding: 14px 16px;
   cursor: pointer;
 }
 
-.btn-primary { background: var(--green-main); color: #fff; width: 100%; }
+.btn-primary { background: var(--green-dark); color: #fff; width: 100%; }
 .btn-primary:active { background: var(--green-dark); }
 
-.btn-secondary { background: #fff; color: var(--green-dark); border: 1px solid var(--line); }
+.btn-secondary { background: var(--card); color: var(--green-dark); border: 1px solid var(--green-dark); }
 
-.btn-cancel { background: #eee; color: var(--muted); }
-.btn-save { background: var(--green-main); color: #fff; }
+.btn-cancel { background: #E9DFCB; color: var(--muted); }
+.btn-save { background: var(--green-dark); color: #fff; }
 
 .btn:disabled { opacity: 0.5; cursor: default; }
 
@@ -121,7 +128,7 @@ header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
 .modal-overlay.active { display: flex; }
 
 .modal {
-  background: #fff;
+  background: var(--card);
   border-radius: 16px;
   padding: 24px;
   width: 90%;
@@ -132,6 +139,7 @@ header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
 
 .modal h2 {
   font-size: 18px;
+  font-weight: 650;
   color: var(--green-dark);
   margin-bottom: 16px;
 }
@@ -152,7 +160,8 @@ header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
   border: 1px solid var(--line);
   border-radius: var(--radius-small);
   font-size: 15px;
-  background: #fff;
+  background: var(--card);
+  color: var(--text);
 }
 
 .modal-btns {
