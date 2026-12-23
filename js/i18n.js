@@ -8,6 +8,8 @@ const I18N = {
     page_title_home: 'Afya Familia',
     page_title_member: 'Afya Familia — Mwanafamilia',
     page_title_settings: 'Afya Familia — Mipangilio',
+    page_title_current: 'Afya Familia — Ugonjwa wa sasa',
+    page_title_chronic: 'Afya Familia — Magonjwa sugu',
     app_name: 'Afya Familia',
     tagline: 'Familia yako, afya yao',
     footer: 'Imetengenezwa na Dkt. Maria Rukavishnikova',
@@ -76,13 +78,33 @@ const I18N = {
     remove_failed: 'Haikuondolewa: {msg}',
     email_placeholder: 'Barua pepe ya Google',
     give_access: 'Mpe ruhusa',
-    invalid_email: 'Andika barua pepe sahihi.'
+    invalid_email: 'Andika barua pepe sahihi.',
+    // Ugonjwa wa sasa
+    cur_title: 'Ugonjwa wa sasa',
+    sec_symptoms: 'Dalili',
+    sec_tests: 'Uchunguzi',
+    sec_diagnosis: 'Utambuzi',
+    sec_meds: 'Dawa anazotumia sasa',
+    sec_pending: 'Bado haijafanywa',
+    sec_outcome: 'Matokeo ya ugonjwa',
+    no_info: 'Hakuna taarifa bado',
+    cur_edit_soon: 'Hariri maelezo — inakuja hivi karibuni',
+    cur_archive_soon: 'Hifadhi kwenye kumbukumbu — inakuja hivi karibuni',
+    // Magonjwa sugu
+    chronic_title: 'Magonjwa sugu',
+    search_disease: 'Tafuta ugonjwa...',
+    disease_sickle: 'Sickle cell (ugonjwa wa damu)',
+    disease_food_allergy: 'Mzio wa chakula',
+    disease_epilepsy: 'Kifafa (epilepsy)',
+    no_match: 'Hakuna ugonjwa unaolingana'
   },
   en: {
     lang_other: 'Kiswahili',
     page_title_home: 'Afya Familia',
     page_title_member: 'Afya Familia — Family member',
     page_title_settings: 'Afya Familia — Settings',
+    page_title_current: 'Afya Familia — Current illness',
+    page_title_chronic: 'Afya Familia — Chronic conditions',
     app_name: 'Afya Familia',
     tagline: 'Your family, their health',
     footer: 'Made by Dr. Maria Rukavishnikova',
@@ -151,7 +173,25 @@ const I18N = {
     remove_failed: 'Could not remove: {msg}',
     email_placeholder: 'Google email',
     give_access: 'Give access',
-    invalid_email: 'Enter a valid email.'
+    invalid_email: 'Enter a valid email.',
+    // Current illness
+    cur_title: 'Current illness',
+    sec_symptoms: 'Symptoms',
+    sec_tests: 'Tests',
+    sec_diagnosis: 'Diagnosis',
+    sec_meds: 'Medicines being taken',
+    sec_pending: 'Not done yet',
+    sec_outcome: 'Outcome',
+    no_info: 'No information yet',
+    cur_edit_soon: 'Edit details — coming soon',
+    cur_archive_soon: 'Save to archive — coming soon',
+    // Chronic conditions
+    chronic_title: 'Chronic conditions',
+    search_disease: 'Search for a condition...',
+    disease_sickle: 'Sickle cell disease',
+    disease_food_allergy: 'Food allergy',
+    disease_epilepsy: 'Epilepsy',
+    no_match: 'No matching condition'
   }
 };
 

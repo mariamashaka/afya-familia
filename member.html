@@ -172,12 +172,12 @@
 
       <div class="section-title">${t('sections')}</div>
       <div class="section-list">
-        <button class="section-btn" disabled>
-          <span>${t('section_current')}</span><span class="soon-tag">${t('soon')}</span>
-        </button>
-        <button class="section-btn" disabled>
-          <span>${t('section_chronic')}</span><span class="soon-tag">${t('soon')}</span>
-        </button>
+        <a class="section-btn" href="current-illness.html?id=${encodeURIComponent(current.id)}">
+          <span>${t('section_current')}</span><span class="section-arrow">›</span>
+        </a>
+        <a class="section-btn" href="chronic.html?id=${encodeURIComponent(current.id)}">
+          <span>${t('section_chronic')}</span><span class="section-arrow">›</span>
+        </a>
         <button class="section-btn" disabled>
           <span>${t('section_acute')}</span><span class="soon-tag">${t('soon')}</span>
         </button>

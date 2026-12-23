@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_title_current">Afya Familia — Ugonjwa wa sasa</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .date-row {
+      font-size: 13px;
+      color: #777;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .section {
+      background: var(--green-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--green-dark);
+      margin-bottom: 10px;
+    }
+
+    .item-empty {
+      background: #fff;
+      border-radius: var(--radius-small);
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #999;
+    }
+
+    .outcome-section {
+      background: #fff8f0;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .outcome-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .actions-note {
+      font-size: 13px;
+      color: #999;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .btn-disabled {
+      width: 100%;
+      background: #f4f4f4;
+      border: 1px solid #ddd;
+      color: #999;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" id="back-link" href="index.html" aria-label="Back">←</a>
+  <h1 id="page-title" data-i18n="cur_title">Ugonjwa wa sasa</h1>
+  <button class="lang-btn" id="lang-toggle" type="button">English</button>
+</header>
+
+<main class="container">
+  <div class="date-row" id="member-line"></div>
+
+  <div class="section">
+    <div class="section-title" data-i18n="sec_symptoms">Dalili</div>
+    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title" data-i18n="sec_tests">Uchunguzi</div>
+    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title" data-i18n="sec_diagnosis">Utambuzi</div>
+    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title" data-i18n="sec_meds">Dawa anazotumia sasa</div>
+    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title" data-i18n="sec_pending">Bado haijafanywa</div>
+    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
+  </div>
+
+  <div class="outcome-section">
+    <div class="outcome-title" data-i18n="sec_outcome">Matokeo ya ugonjwa</div>
+    <div class="item-empty" data-i18n="no_info">Hakuna taarifa bado</div>
+  </div>
+
+  <button class="btn btn-disabled" disabled data-i18n="cur_edit_soon">Hariri maelezo — inakuja hivi karibuni</button>
+  <button class="btn btn-disabled" disabled data-i18n="cur_archive_soon">Hifadhi kwenye kumbukumbu — inakuja hivi karibuni</button>
+</main>
+
+<div class="footer" data-i18n="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/db.js"></script>
+<script src="js/util.js"></script>
+<script>
+  const id = getParam('id');
+  const backLink = document.getElementById('back-link');
+  backLink.href = id ? 'member.html?id=' + encodeURIComponent(id) : 'index.html';
+
+  (async () => {
+    const member = id ? await AfyaDB.get(id) : null;
+    if (member) {
+      document.getElementById('member-line').textContent = member.name;
+    }
+  })().catch(() => {});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_title_chronic">Afya Familia — Magonjwa sugu</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .search {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      font-size: 15px;
+      background: #fff;
+      margin-bottom: 14px;
+    }
+
+    .disease-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .disease-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: var(--green-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      font-size: 16px;
+      color: var(--green-dark);
+      text-decoration: none;
+    }
+
+    .disease-btn:active { background: var(--green-press); }
+
+    .disease-arrow { color: var(--muted); font-size: 18px; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" id="back-link" href="index.html" aria-label="Back">←</a>
+  <h1 data-i18n="chronic_title">Magonjwa sugu</h1>
+  <button class="lang-btn" id="lang-toggle" type="button">English</button>
+</header>
+
+<main class="container">
+  <input type="search" class="search" id="search" data-i18n-placeholder="search_disease" placeholder="Tafuta ugonjwa...">
+
+  <div class="disease-list" id="disease-list">
+    <a class="disease-btn" data-keywords="sickle cell seli mundu damu anemia" data-href="src/pages/sickle-cell.html">
+      <span data-i18n="disease_sickle">Sickle cell (ugonjwa wa damu)</span><span class="disease-arrow">›</span>
+    </a>
+    <a class="disease-btn" data-keywords="food allergy mzio chakula" data-href="src/pages/food-allergy.html">
+      <span data-i18n="disease_food_allergy">Mzio wa chakula</span><span class="disease-arrow">›</span>
+    </a>
+    <a class="disease-btn" data-keywords="epilepsy kifafa seizure degedege" data-href="src/pages/epilepsy.html">
+      <span data-i18n="disease_epilepsy">Kifafa (epilepsy)</span><span class="disease-arrow">›</span>
+    </a>
+  </div>
+
+  <div class="empty-msg hidden" id="no-match" data-i18n="no_match">Hakuna ugonjwa unaolingana</div>
+</main>
+
+<div class="footer" data-i18n="footer">Imetengenezwa na Dkt. Maria Rukavishnikova</div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/db.js"></script>
+<script src="js/util.js"></script>
+<script>
+  const id = getParam('id');
+  const backLink = document.getElementById('back-link');
+  backLink.href = id ? 'member.html?id=' + encodeURIComponent(id) : 'index.html';
+
+  // Ссылки на модули передают id члена семьи. Модули пока работают со своими данными,
+  // поэтому id только сохраняется в адресе для следующего шага.
+  document.querySelectorAll('.disease-btn').forEach(a => {
+    const base = a.dataset.href;
+    a.href = id ? base + '?id=' + encodeURIComponent(id) : base;
+  });
+
+  const search = document.getElementById('search');
+  const items = Array.from(document.querySelectorAll('.disease-btn'));
+  const noMatch = document.getElementById('no-match');
+
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    items.forEach(item => {
+      const text = (item.textContent + ' ' + item.dataset.keywords).toLowerCase();
+      const match = !q || text.includes(q);
+      item.classList.toggle('hidden', !match);
+      if (match) shown++;
+    });
+    noMatch.classList.toggle('hidden', shown > 0);
+  });
+</script>
+
+</body>
+</html>
