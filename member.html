@@ -6,61 +6,44 @@
   <title data-i18n="page_title_member">Afya Familia — Mwanafamilia</title>
   <link rel="stylesheet" href="css/theme.css">
   <style>
-    .info-card {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 16px;
+    .top-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+
+    .tool-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      min-width: 44px; min-height: 44px; padding: 8px 12px;
+      background: var(--card); color: var(--green-dark);
+      border: 1px solid var(--green-dark); border-radius: var(--radius-small);
+      font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .tool-btn svg, .status-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .tool-trash { color: var(--text); border-color: var(--line); }
+
+    .info-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+    .info-main { font-size: 16px; font-weight: 650; }
+    .info-allergy { font-size: 15px; margin-top: 6px; }
+    .info-allergy strong { font-weight: 650; }
+
+    .status-link {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px;
+      color: inherit; text-decoration: none;
+    }
+    .status-label { font-size: 12px; color: var(--muted); }
+    .status-value { font-size: 15px; font-weight: 650; }
+
+    .ill-btn {
+      display: block; width: 82%; margin: 28px auto; padding: 22px 12px;
+      background: var(--choco); color: #fff; border-radius: 999px;
+      text-align: center; text-decoration: none; font-size: 24px; font-weight: 650;
     }
 
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 6px 0;
-      font-size: 15px;
-      border-bottom: 1px solid var(--green-soft);
+    .chronic-btn {
+      display: block; width: 62%; margin: 0 auto; padding: 14px 12px;
+      background: var(--green-dark); color: #fff; border-radius: var(--radius-small);
+      text-align: center; text-decoration: none; font-size: 15px; font-weight: 600;
     }
 
-    .info-row:last-child { border-bottom: none; }
-    .info-row span:first-child { color: var(--muted); }
-    .info-row span:last-child { text-align: right; font-weight: 600; }
-
-    .actions {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .actions .btn { flex: 1; font-size: 14px; padding: 12px; }
-    .btn-danger { background: #fff; color: #c33; border: 1px solid #c33; }
-
-    .shared-note {
-      font-size: 13px;
-      color: var(--accent);
-      text-align: center;
-      margin-bottom: 12px;
-    }
-
-    .section-title { font-size: 13px; color: var(--muted); margin: 8px 0; }
-
-    .section-list { display: flex; flex-direction: column; gap: 10px; }
-
-    .section-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      background: #f4f4f4;
-      border: 1px solid #ddd;
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      font-size: 16px;
-      color: #999;
-    }
-
-    .soon-tag { font-size: 12px; color: var(--accent); }
+    .shared-note { font-size: 13px; color: var(--accent); text-align: center; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -148,38 +131,48 @@
     document.title = 'Afya Familia — ' + current.name;
     document.getElementById('member-name').textContent = current.name;
 
-    const rows = [
-      [t('info_age'), calcAge(current.dob) || '—'],
-      [t('info_gender'), genderLabel(current.gender)],
-      [t('info_weight'), current.weight ? t('weight_value', { n: current.weight }) : '—'],
-      [t('info_allergy'), current.allergy || t('none')]
-    ];
+    const summary = [
+      calcAge(current.dob),
+      current.gender ? genderLabel(current.gender) : '',
+      current.weight ? t('weight_value', { n: current.weight }) : ''
+    ].filter(Boolean).join(' · ');
+
+    // Открытые эпизоды. Если список не загрузился, не пишем «не болею».
+    let status = '—';
+    try {
+      const open = (await AfyaDB.listEpisodes(current.id)).filter(e => !e.ended_at);
+      status = open.length
+        ? t('sick_now') + ': ' + open.map(e => e.title || '—').join(', ')
+        : t('not_sick');
+    } catch (e) {
+      console.error(e);
+    }
+
+    const trashIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    const editIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/></svg>';
+    const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
     content.innerHTML = `
       ${current.owned ? '' : `<div class="shared-note">${t('shared_note')}</div>`}
+      <div class="top-actions">
+        <button class="tool-btn" id="edit-btn" type="button">${editIcon}${t('edit')}</button>
+        ${current.owned ? `<button class="tool-btn tool-trash" id="delete-btn" type="button" aria-label="${t('delete')}" title="${t('delete')}">${trashIcon}</button>` : ''}
+      </div>
+
       <div class="info-card">
-        ${rows.map(([label, value]) => `
-          <div class="info-row">
-            <span>${escapeHtml(label)}</span>
-            <span>${escapeHtml(value)}</span>
-          </div>`).join('')}
+        <div class="info-main">${escapeHtml(summary || '—')}</div>
+        <div class="info-allergy">${escapeHtml(t('info_allergy'))}: <strong>${escapeHtml(current.allergy || t('none'))}</strong></div>
+        <a class="status-link" href="current-illness.html?id=${encodeURIComponent(current.id)}">
+          <div>
+            <div class="status-label">${t('section_current')}</div>
+            <div class="status-value">${escapeHtml(status)}</div>
+          </div>
+          ${chevron}
+        </a>
       </div>
 
-      <div class="actions">
-        <a class="btn btn-primary" href="episode.html?member=${encodeURIComponent(current.id)}&new=1">${t('btn_ill')}</a>
-        <button class="btn btn-secondary" id="edit-btn" type="button">${t('edit')}</button>
-        ${current.owned ? `<button class="btn btn-danger" id="delete-btn" type="button">${t('delete')}</button>` : ''}
-      </div>
-
-      <div class="section-title">${t('sections')}</div>
-      <div class="section-list">
-        <a class="section-btn" href="current-illness.html?id=${encodeURIComponent(current.id)}">
-          <span>${t('section_current')}</span><span class="section-arrow">›</span>
-        </a>
-        <a class="section-btn" href="chronic.html?id=${encodeURIComponent(current.id)}">
-          <span>${t('section_chronic')}</span><span class="section-arrow">›</span>
-        </a>
-      </div>`;
+      <a class="ill-btn" href="episode.html?member=${encodeURIComponent(current.id)}&new=1">${t('btn_ill')}</a>
+      <a class="chronic-btn" href="chronic.html?id=${encodeURIComponent(current.id)}">${t('section_chronic')}</a>`;
 
     document.getElementById('edit-btn').addEventListener('click', () => {
       fillForm(current);
