@@ -16,7 +16,8 @@
   --text: #3A2418;        /* шоколадный текст */
   --muted: #6B5443;
   --line: #C9B99A;         /* песочная граница */
-  --choco: #7B4A2D;        /* шоколад большой кнопки Nimeugua */
+  --choco: #7B4A2D;        /* шоколад главных кнопок */
+  --choco-soft: #F0E2D3;   /* светлая шоколадная подложка */
   --radius: 12px;
   --radius-small: 8px;
 }
@@ -105,8 +106,8 @@ header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
   cursor: pointer;
 }
 
-.btn-primary { background: var(--green-dark); color: #fff; width: 100%; }
-.btn-primary:active { background: var(--green-dark); }
+.btn-primary { background: var(--choco); color: #fff; width: 100%; }
+.btn-primary:active { background: var(--choco); }
 
 .btn-secondary { background: var(--card); color: var(--green-dark); border: 1px solid var(--green-dark); }
 
